@@ -557,14 +557,49 @@ const StatisticsManager = {
     currentTimeRange: 'month',
     customStartDate: '',
     customEndDate: '',
+    trendDimension: 'day',
+    trendType: 'all',
+    trendCategory: 'all',
     trendChart: null,
     expenseCategoryChart: null,
     incomeCategoryChart: null,
     
     // 初始化
     init() {
+        this.loadTrendCategories();
         this.bindEvents();
         this.updateStatistics();
+    },
+    
+    // 加载趋势图分类选项
+    loadTrendCategories() {
+        const categorySelect = document.getElementById('trend-category');
+        if (!categorySelect) return;
+        
+        const categories = Storage.getCategories();
+        categorySelect.innerHTML = '<option value="all">全部</option>';
+        
+        // 添加支出分类
+        const expenseGroup = document.createElement('optgroup');
+        expenseGroup.label = '支出';
+        (categories.expense || []).forEach(category => {
+            const option = document.createElement('option');
+            option.value = category.id;
+            option.textContent = `${category.icon} ${category.name} (支出)`;
+            expenseGroup.appendChild(option);
+        });
+        categorySelect.appendChild(expenseGroup);
+        
+        // 添加收入分类
+        const incomeGroup = document.createElement('optgroup');
+        incomeGroup.label = '收入';
+        (categories.income || []).forEach(category => {
+            const option = document.createElement('option');
+            option.value = category.id;
+            option.textContent = `${category.icon} ${category.name} (收入)`;
+            incomeGroup.appendChild(option);
+        });
+        categorySelect.appendChild(incomeGroup);
     },
     
     // 绑定事件
@@ -584,6 +619,81 @@ const StatisticsManager = {
                 this.applyCustomDateRange();
             });
         }
+        
+        // 趋势图筛选应用
+        const applyTrendFilterBtn = document.getElementById('apply-trend-filter');
+        if (applyTrendFilterBtn) {
+            applyTrendFilterBtn.addEventListener('click', () => {
+                this.applyTrendFilters();
+            });
+        }
+        
+        // 趋势图类型改变时更新分类选项
+        const trendTypeSelect = document.getElementById('trend-type');
+        if (trendTypeSelect) {
+            trendTypeSelect.addEventListener('change', () => {
+                this.updateTrendCategoryOptions();
+            });
+        }
+    },
+    
+    // 更新趋势图分类选项（根据类型筛选）
+    updateTrendCategoryOptions() {
+        const typeSelect = document.getElementById('trend-type');
+        const categorySelect = document.getElementById('trend-category');
+        if (!typeSelect || !categorySelect) return;
+        
+        const selectedType = typeSelect.value;
+        const categories = Storage.getCategories();
+        
+        categorySelect.innerHTML = '<option value="all">全部</option>';
+        
+        if (selectedType === 'all') {
+            // 显示所有分类
+            const expenseGroup = document.createElement('optgroup');
+            expenseGroup.label = '支出';
+            (categories.expense || []).forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name} (支出)`;
+                expenseGroup.appendChild(option);
+            });
+            categorySelect.appendChild(expenseGroup);
+            
+            const incomeGroup = document.createElement('optgroup');
+            incomeGroup.label = '收入';
+            (categories.income || []).forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name} (收入)`;
+                incomeGroup.appendChild(option);
+            });
+            categorySelect.appendChild(incomeGroup);
+        } else {
+            // 只显示对应类型的分类
+            const categoryList = categories[selectedType] || [];
+            categoryList.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name}`;
+                categorySelect.appendChild(option);
+            });
+        }
+    },
+    
+    // 应用趋势图筛选
+    applyTrendFilters() {
+        const dimensionSelect = document.getElementById('trend-dimension');
+        const typeSelect = document.getElementById('trend-type');
+        const categorySelect = document.getElementById('trend-category');
+        
+        if (dimensionSelect) this.trendDimension = dimensionSelect.value;
+        if (typeSelect) this.trendType = typeSelect.value;
+        if (categorySelect) this.trendCategory = categorySelect.value;
+        
+        // 重新获取记录并更新趋势图
+        const records = this.getRecordsInRange();
+        this.updateTrendChart(records);
     },
     
     // 处理时间范围变更
@@ -709,38 +819,120 @@ const StatisticsManager = {
         if (statRecordCountEl) statRecordCountEl.textContent = records.length;
     },
     
+    // 获取按维度聚合的日期标签
+    getDimensionLabel(dateStr, dimension) {
+        const date = new Date(dateStr);
+        const year = date.getFullYear();
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        const weekDay = date.getDay();
+        
+        // 计算周一的日期（周一为一周的开始）
+        const monday = new Date(date);
+        const dayOffset = weekDay === 0 ? -6 : 1 - weekDay;
+        monday.setDate(date.getDate() + dayOffset);
+        const mondayStr = `${monday.getMonth() + 1}/${monday.getDate()}`;
+        
+        // 计算周日的日期
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        const sundayStr = `${sunday.getMonth() + 1}/${sunday.getDate()}`;
+        
+        switch (dimension) {
+            case 'day':
+                return `${month}/${day}`;
+            case 'week':
+                return `${mondayStr}-${sundayStr}`;
+            case 'month':
+                return `${year}年${month}月`;
+            case 'year':
+                return `${year}年`;
+            default:
+                return `${month}/${day}`;
+        }
+    },
+    
     // 更新趋势图
     updateTrendChart(records) {
         const ctx = document.getElementById('trend-chart');
         if (!ctx) return;
         
-        // 按日期分组统计
-        const dailyData = {};
+        // 应用类型和分类筛选
+        let filteredRecords = records;
         
-        records.forEach(record => {
-            const date = record.date;
-            if (!dailyData[date]) {
-                dailyData[date] = { income: 0, expense: 0 };
+        // 类型筛选
+        if (this.trendType !== 'all') {
+            filteredRecords = filteredRecords.filter(r => r.type === this.trendType);
+        }
+        
+        // 分类筛选
+        if (this.trendCategory !== 'all') {
+            filteredRecords = filteredRecords.filter(r => r.category === this.trendCategory);
+        }
+        
+        // 按维度分组统计
+        const aggregatedData = {};
+        
+        filteredRecords.forEach(record => {
+            const label = this.getDimensionLabel(record.date, this.trendDimension);
+            if (!aggregatedData[label]) {
+                aggregatedData[label] = { income: 0, expense: 0, originalDates: [] };
+            }
+            // 保存原始日期用于排序
+            if (!aggregatedData[label].originalDates.includes(record.date)) {
+                aggregatedData[label].originalDates.push(record.date);
             }
             
             if (record.type === 'income') {
-                dailyData[date].income += parseFloat(record.amount);
+                aggregatedData[label].income += parseFloat(record.amount);
             } else {
-                dailyData[date].expense += parseFloat(record.amount);
+                aggregatedData[label].expense += parseFloat(record.amount);
             }
         });
         
-        // 排序日期
-        const sortedDates = Object.keys(dailyData).sort();
+        // 按日期排序
+        const sortedLabels = Object.keys(aggregatedData).sort((a, b) => {
+            const dateA = new Date(aggregatedData[a].originalDates.sort()[0]);
+            const dateB = new Date(aggregatedData[b].originalDates.sort()[0]);
+            return dateA - dateB;
+        });
         
         // 准备图表数据
-        const labels = sortedDates;
-        const incomeData = sortedDates.map(date => dailyData[date].income);
-        const expenseData = sortedDates.map(date => dailyData[date].expense);
+        const labels = sortedLabels;
+        const incomeData = sortedLabels.map(label => aggregatedData[label].income);
+        const expenseData = sortedLabels.map(label => aggregatedData[label].expense);
         
         // 销毁旧图表
         if (this.trendChart) {
             this.trendChart.destroy();
+        }
+        
+        // 准备数据集
+        const datasets = [];
+        
+        // 根据筛选类型决定显示哪些数据集
+        if (this.trendType === 'all' || this.trendType === 'income') {
+            datasets.push({
+                label: '收入',
+                data: incomeData,
+                borderColor: '#38a169',
+                backgroundColor: 'rgba(56, 161, 105, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4
+            });
+        }
+        
+        if (this.trendType === 'all' || this.trendType === 'expense') {
+            datasets.push({
+                label: '支出',
+                data: expenseData,
+                borderColor: '#e53e3e',
+                backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4
+            });
         }
         
         // 创建新图表
@@ -748,26 +940,7 @@ const StatisticsManager = {
             type: 'line',
             data: {
                 labels: labels,
-                datasets: [
-                    {
-                        label: '收入',
-                        data: incomeData,
-                        borderColor: '#38a169',
-                        backgroundColor: 'rgba(56, 161, 105, 0.1)',
-                        borderWidth: 2,
-                        fill: true,
-                        tension: 0.4
-                    },
-                    {
-                        label: '支出',
-                        data: expenseData,
-                        borderColor: '#e53e3e',
-                        backgroundColor: 'rgba(229, 62, 62, 0.1)',
-                        borderWidth: 2,
-                        fill: true,
-                        tension: 0.4
-                    }
-                ]
+                datasets: datasets
             },
             options: {
                 responsive: true,
@@ -786,6 +959,7 @@ const StatisticsManager = {
                     datalabels: {
                         display: true,
                         formatter: function(value) {
+                            if (value === 0) return null;
                             return Math.round(value);
                         },
                         color: '#4a5568',

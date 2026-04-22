@@ -467,10 +467,57 @@ main {
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
 }
 
-.chart-container h3 {
-    color: #4a5568;
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
     margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.chart-header h3 {
+    color: #4a5568;
+    margin-bottom: 0;
     font-size: 1.3rem;
+}
+
+.trend-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: flex-end;
+}
+
+.trend-filters .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.trend-filters .filter-group label {
+    font-size: 0.85rem;
+    color: #718096;
+    font-weight: 600;
+}
+
+.trend-filters .filter-group select {
+    padding: 8px 12px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    min-width: 100px;
+    transition: border-color 0.3s ease;
+}
+
+.trend-filters .filter-group select:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.trend-filters .btn {
+    padding: 8px 20px;
+    font-size: 0.9rem;
 }
 
 .chart-row {

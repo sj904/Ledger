@@ -162,7 +162,36 @@
                 <!-- 图表区域 -->
                 <div class="charts-section">
                     <div class="chart-container">
-                        <h3>收支趋势图</h3>
+                        <div class="chart-header">
+                            <h3>收支趋势图</h3>
+                            <div class="trend-filters">
+                                <div class="filter-group">
+                                    <label for="trend-dimension">统计维度</label>
+                                    <select id="trend-dimension">
+                                        <option value="day">按日</option>
+                                        <option value="week">按周</option>
+                                        <option value="month">按月</option>
+                                        <option value="year">按年</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label for="trend-type">类型</label>
+                                    <select id="trend-type">
+                                        <option value="all">全部</option>
+                                        <option value="income">收入</option>
+                                        <option value="expense">支出</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label for="trend-category">分类</label>
+                                    <select id="trend-category">
+                                        <option value="all">全部</option>
+                                        <!-- 分类将通过JS动态加载 -->
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary" id="apply-trend-filter">应用筛选</button>
+                            </div>
+                        </div>
                         <canvas id="trend-chart"></canvas>
                     </div>
                     <div class="chart-row">
