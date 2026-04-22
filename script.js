@@ -395,6 +395,7 @@ const RecordManager = {
     bindFilterEvents() {
         const applyFilterBtn = document.getElementById('apply-filter');
         const resetFilterBtn = document.getElementById('reset-filter');
+        const filterTypeSelect = document.getElementById('filter-type');
         
         if (applyFilterBtn) {
             applyFilterBtn.addEventListener('click', () => {
@@ -405,6 +406,54 @@ const RecordManager = {
         if (resetFilterBtn) {
             resetFilterBtn.addEventListener('click', () => {
                 this.resetFilters();
+            });
+        }
+        
+        // 筛选类型改变时更新分类选项
+        if (filterTypeSelect) {
+            filterTypeSelect.addEventListener('change', (e) => {
+                const categories = Storage.getCategories();
+                this.updateFilterCategorySelectByType(e.target.value, categories);
+            });
+        }
+    },
+    
+    // 根据类型更新筛选分类下拉框
+    updateFilterCategorySelectByType(type, categories) {
+        const select = document.getElementById('filter-category');
+        if (!select) return;
+        
+        select.innerHTML = '<option value="all">全部</option>';
+        
+        if (type === 'all') {
+            // 显示所有分类
+            const expenseGroup = document.createElement('optgroup');
+            expenseGroup.label = '支出';
+            (categories.expense || []).forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name} (支出)`;
+                expenseGroup.appendChild(option);
+            });
+            select.appendChild(expenseGroup);
+            
+            const incomeGroup = document.createElement('optgroup');
+            incomeGroup.label = '收入';
+            (categories.income || []).forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name} (收入)`;
+                incomeGroup.appendChild(option);
+            });
+            select.appendChild(incomeGroup);
+        } else {
+            // 只显示对应类型的分类
+            const categoryList = categories[type] || [];
+            categoryList.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name}`;
+                select.appendChild(option);
             });
         }
     },
