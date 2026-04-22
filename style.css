@@ -354,8 +354,10 @@ main {
 
 .time-range-selector {
     display: flex;
+    align-items: flex-end;
     gap: 15px;
     margin-bottom: 20px;
+    flex-wrap: wrap;
 }
 
 .time-btn {
@@ -367,6 +369,7 @@ main {
     transition: all 0.3s ease;
     background: #edf2f7;
     color: #4a5568;
+    flex-shrink: 0;
 }
 
 .time-btn:hover {
@@ -382,12 +385,43 @@ main {
 .custom-date-range {
     display: none;
     align-items: flex-end;
-    gap: 15px;
-    flex-wrap: wrap;
+    gap: 12px;
+    flex-wrap: nowrap;
 }
 
 .custom-date-range.active {
     display: flex;
+}
+
+.custom-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.custom-input-group label {
+    font-size: 0.8rem;
+    color: #718096;
+    font-weight: 600;
+}
+
+.custom-date-input {
+    padding: 8px 10px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    width: 130px;
+    transition: border-color 0.3s ease;
+}
+
+.custom-date-input:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.custom-date-range .btn {
+    padding: 8px 18px;
+    font-size: 0.9rem;
 }
 
 /* 统计概览卡片 */
