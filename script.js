@@ -782,6 +782,19 @@ const StatisticsManager = {
                                 return `${context.dataset.label}: ¥${context.raw.toFixed(2)}`;
                             }
                         }
+                    },
+                    datalabels: {
+                        display: true,
+                        formatter: function(value) {
+                            return Math.round(value);
+                        },
+                        color: '#4a5568',
+                        font: {
+                            weight: 'bold',
+                            size: 11
+                        },
+                        align: 'top',
+                        offset: 4
                     }
                 },
                 scales: {
@@ -847,7 +860,8 @@ const StatisticsManager = {
                     },
                     options: {
                         responsive: true,
-                        maintainAspectRatio: false,
+                        maintainAspectRatio: true,
+                        aspectRatio: 1,
                         plugins: {
                             legend: {
                                 position: 'right',
@@ -860,6 +874,20 @@ const StatisticsManager = {
                                         return `${context.label}: ¥${context.raw.toFixed(2)} (${percentage}%)`;
                                     }
                                 }
+                            },
+                            datalabels: {
+                                display: true,
+                                formatter: function(value, context) {
+                                    const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${Math.round(value)}\n(${percentage}%)`;
+                                },
+                                color: '#fff',
+                                font: {
+                                    weight: 'bold',
+                                    size: 12
+                                },
+                                textAlign: 'center'
                             }
                         }
                     }
@@ -894,7 +922,8 @@ const StatisticsManager = {
                     },
                     options: {
                         responsive: true,
-                        maintainAspectRatio: false,
+                        maintainAspectRatio: true,
+                        aspectRatio: 1,
                         plugins: {
                             legend: {
                                 position: 'right',
@@ -907,6 +936,20 @@ const StatisticsManager = {
                                         return `${context.label}: ¥${context.raw.toFixed(2)} (${percentage}%)`;
                                     }
                                 }
+                            },
+                            datalabels: {
+                                display: true,
+                                formatter: function(value, context) {
+                                    const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${Math.round(value)}\n(${percentage}%)`;
+                                },
+                                color: '#fff',
+                                font: {
+                                    weight: 'bold',
+                                    size: 12
+                                },
+                                textAlign: 'center'
                             }
                         }
                     }
@@ -1042,6 +1085,9 @@ const Navigation = {
         }
     }
 };
+
+// 注册Chart.js数据标签插件
+Chart.register(ChartDataLabels);
 
 // 应用初始化
 document.addEventListener('DOMContentLoaded', () => {

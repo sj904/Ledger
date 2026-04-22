@@ -484,6 +484,15 @@ canvas {
     height: 300px !important;
 }
 
+/* 饼图设置1:1长宽比 */
+#expense-category-chart,
+#income-category-chart {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1/1;
+    max-height: 350px;
+}
+
 /* 分类明细 */
 .category-details {
     margin-bottom: 20px;
