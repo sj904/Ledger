@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记账本</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 记账本</h1>
+            <nav>
+                <button class="nav-btn active" data-tab="records">记录管理</button>
+                <button class="nav-btn" data-tab="statistics">统计分析</button>
+            </nav>
+        </header>
+
+        <main>
+            <!-- 记录管理页面 -->
+            <section id="records-tab" class="tab-content active">
+                <!-- 添加记录表单 -->
+                <div class="form-section">
+                    <h2>添加收支记录</h2>
+                    <form id="record-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="type">类型</label>
+                                <select id="type" name="type" required>
+                                    <option value="expense">支出</option>
+                                    <option value="income">收入</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="category">分类</label>
+                                <select id="category" name="category" required>
+                                    <!-- 分类将通过JS动态加载 -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="amount">金额</label>
+                                <input type="number" id="amount" name="amount" step="0.01" min="0.01" required placeholder="请输入金额">
+                            </div>
+                            <div class="form-group">
+                                <label for="date">日期</label>
+                                <input type="date" id="date" name="date" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="description">备注</label>
+                            <input type="text" id="description" name="description" placeholder="添加备注（可选）">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">添加记录</button>
+                            <button type="button" class="btn btn-secondary" id="reset-form">重置</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 筛选和搜索 -->
+                <div class="filter-section">
+                    <h2>筛选记录</h2>
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <label for="filter-type">类型</label>
+                            <select id="filter-type">
+                                <option value="all">全部</option>
+                                <option value="expense">支出</option>
+                                <option value="income">收入</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-category">分类</label>
+                            <select id="filter-category">
+                                <option value="all">全部</option>
+                                <!-- 分类将通过JS动态加载 -->
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-start-date">开始日期</label>
+                            <input type="date" id="filter-start-date">
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-end-date">结束日期</label>
+                            <input type="date" id="filter-end-date">
+                        </div>
+                        <div class="filter-group filter-actions">
+                            <button class="btn btn-primary" id="apply-filter">筛选</button>
+                            <button class="btn btn-secondary" id="reset-filter">重置</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 记录列表 -->
+                <div class="records-section">
+                    <div class="section-header">
+                        <h2>收支记录</h2>
+                        <div class="summary-info">
+                            <span class="total-income">收入: ¥<span id="total-income">0.00</span></span>
+                            <span class="total-expense">支出: ¥<span id="total-expense">0.00</span></span>
+                            <span class="net-balance">结余: ¥<span id="net-balance">0.00</span></span>
+                        </div>
+                    </div>
+                    <div class="records-list" id="records-list">
+                        <!-- 记录将通过JS动态加载 -->
+                        <p class="no-records">暂无记录</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 统计分析页面 -->
+            <section id="statistics-tab" class="tab-content">
+                <!-- 时间范围选择 -->
+                <div class="time-range-section">
+                    <h2>统计时间范围</h2>
+                    <div class="time-range-selector">
+                        <button class="time-btn active" data-range="month">本月</button>
+                        <button class="time-btn" data-range="quarter">本季度</button>
+                        <button class="time-btn" data-range="year">本年</button>
+                        <button class="time-btn" data-range="custom">自定义</button>
+                    </div>
+                    <div class="custom-date-range" id="custom-date-range">
+                        <div class="filter-group">
+                            <label for="stat-start-date">开始日期</label>
+                            <input type="date" id="stat-start-date">
+                        </div>
+                        <div class="filter-group">
+                            <label for="stat-end-date">结束日期</label>
+                            <input type="date" id="stat-end-date">
+                        </div>
+                        <button class="btn btn-primary" id="apply-stat-range">应用</button>
+                    </div>
+                </div>
+
+                <!-- 统计概览 -->
+                <div class="stats-overview">
+                    <h2>收支概览</h2>
+                    <div class="stats-cards">
+                        <div class="stat-card income-card">
+                            <div class="stat-label">总收入</div>
+                            <div class="stat-value" id="stat-total-income">¥0.00</div>
+                        </div>
+                        <div class="stat-card expense-card">
+                            <div class="stat-label">总支出</div>
+                            <div class="stat-value" id="stat-total-expense">¥0.00</div>
+                        </div>
+                        <div class="stat-card balance-card">
+                            <div class="stat-label">结余</div>
+                            <div class="stat-value" id="stat-net-balance">¥0.00</div>
+                        </div>
+                        <div class="stat-card count-card">
+                            <div class="stat-label">记录数</div>
+                            <div class="stat-value" id="stat-record-count">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 图表区域 -->
+                <div class="charts-section">
+                    <div class="chart-container">
+                        <h3>收支趋势图</h3>
+                        <canvas id="trend-chart"></canvas>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-container">
+                            <h3>支出分类统计</h3>
+                            <canvas id="expense-category-chart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <h3>收入分类统计</h3>
+                            <canvas id="income-category-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 分类明细 -->
+                <div class="category-details">
+                    <h2>分类明细</h2>
+                    <div class="details-container">
+                        <div class="details-section">
+                            <h3>支出分类</h3>
+                            <div class="details-list" id="expense-details">
+                                <!-- 将通过JS动态加载 -->
+                            </div>
+                        </div>
+                        <div class="details-section">
+                            <h3>收入分类</h3>
+                            <div class="details-list" id="income-details">
+                                <!-- 将通过JS动态加载 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 编辑记录模态框 -->
+    <div id="edit-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>编辑记录</h2>
+            <form id="edit-form">
+                <input type="hidden" id="edit-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-type">类型</label>
+                        <select id="edit-type" name="type" required>
+                            <option value="expense">支出</option>
+                            <option value="income">收入</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-category">分类</label>
+                        <select id="edit-category" name="category" required>
+                            <!-- 分类将通过JS动态加载 -->
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-amount">金额</label>
+                        <input type="number" id="edit-amount" name="amount" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-date">日期</label>
+                        <input type="date" id="edit-date" name="date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit-description">备注</label>
+                    <input type="text" id="edit-description" name="description">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">保存修改</button>
+                    <button type="button" class="btn btn-secondary" id="cancel-edit">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
