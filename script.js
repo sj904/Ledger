@@ -146,33 +146,44 @@ const RecordManager = {
     },
     
     // 更新筛选分类下拉框
-    updateFilterCategorySelect(categories) {
+    updateFilterCategorySelect(categories, type = 'all') {
         const select = document.getElementById('filter-category');
         if (!select) return;
         
         select.innerHTML = '<option value="all">全部</option>';
         
-        // 添加支出分类
-        const expenseGroup = document.createElement('optgroup');
-        expenseGroup.label = '支出';
-        (categories.expense || []).forEach(category => {
-            const option = document.createElement('option');
-            option.value = category.id;
-            option.textContent = `${category.icon} ${category.name} (支出)`;
-            expenseGroup.appendChild(option);
-        });
-        select.appendChild(expenseGroup);
-        
-        // 添加收入分类
-        const incomeGroup = document.createElement('optgroup');
-        incomeGroup.label = '收入';
-        (categories.income || []).forEach(category => {
-            const option = document.createElement('option');
-            option.value = category.id;
-            option.textContent = `${category.icon} ${category.name} (收入)`;
-            incomeGroup.appendChild(option);
-        });
-        select.appendChild(incomeGroup);
+        if (type === 'all') {
+            // 添加支出分类
+            const expenseGroup = document.createElement('optgroup');
+            expenseGroup.label = '支出';
+            (categories.expense || []).forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name} (支出)`;
+                expenseGroup.appendChild(option);
+            });
+            select.appendChild(expenseGroup);
+            
+            // 添加收入分类
+            const incomeGroup = document.createElement('optgroup');
+            incomeGroup.label = '收入';
+            (categories.income || []).forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name} (收入)`;
+                incomeGroup.appendChild(option);
+            });
+            select.appendChild(incomeGroup);
+        } else {
+            // 只显示对应类型的分类
+            const categoryList = categories[type] || [];
+            categoryList.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.id;
+                option.textContent = `${category.icon} ${category.name}`;
+                select.appendChild(option);
+            });
+        }
     },
     
     // 设置默认日期为今天
@@ -395,6 +406,7 @@ const RecordManager = {
     bindFilterEvents() {
         const applyFilterBtn = document.getElementById('apply-filter');
         const resetFilterBtn = document.getElementById('reset-filter');
+        const filterType = document.getElementById('filter-type');
         
         if (applyFilterBtn) {
             applyFilterBtn.addEventListener('click', () => {
@@ -405,6 +417,14 @@ const RecordManager = {
         if (resetFilterBtn) {
             resetFilterBtn.addEventListener('click', () => {
                 this.resetFilters();
+            });
+        }
+        
+        // 类型改变时更新分类下拉框
+        if (filterType) {
+            filterType.addEventListener('change', (e) => {
+                const categories = Storage.getCategories();
+                this.updateFilterCategorySelect(categories, e.target.value);
             });
         }
     },
@@ -434,9 +454,12 @@ const RecordManager = {
         const filterEndDate = document.getElementById('filter-end-date');
         
         if (filterType) filterType.value = 'all';
-        if (filterCategory) filterCategory.value = 'all';
         if (filterStartDate) filterStartDate.value = '';
         if (filterEndDate) filterEndDate.value = '';
+        
+        // 重置分类下拉框为显示所有分类
+        const categories = Storage.getCategories();
+        this.updateFilterCategorySelect(categories, 'all');
         
         this.currentFilters = {
             type: 'all',
